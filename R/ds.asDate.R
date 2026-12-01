@@ -36,7 +36,7 @@ ds.asDate <- function(x.name, format = NULL, origin = NULL, newobj = NULL, add_a
   }
   
   if(!is.null(format)){
-    format <- sf::rawToHex(serialize(format,  NULL))
+    format <- .encode_date_format(format)
   }
 
   calltext <- call("asDateDS", x.name, format, origin)
