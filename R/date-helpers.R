@@ -1,6 +1,8 @@
 .date_client_name <- function(x) {
   if (!is.character(x) || is.object(x) || length(x) != 1L || is.na(x) ||
-      nchar(x, type = "bytes") > 128L || !grepl("^[A-Za-z][A-Za-z0-9._]*$", x) ||
+      nchar(x, type = "bytes") > 128L ||
+      is.na(iconv(enc2utf8(x), from = "UTF-8", to = "UTF-8", sub = NA)) ||
+      !grepl("^[A-Za-z][A-Za-z0-9._]*$", x) ||
       make.names(x) != x) {
     stop("Use a simple object or column name", call. = FALSE)
   }
@@ -9,7 +11,8 @@
 
 .date_client_ref <- function(x) {
   if (!is.character(x) || is.object(x) || length(x) != 1L || is.na(x) ||
-      !nzchar(x) || nchar(x, type = "bytes") > 256L) {
+      !nzchar(x) || nchar(x, type = "bytes") > 256L ||
+      is.na(iconv(enc2utf8(x), from = "UTF-8", to = "UTF-8", sub = NA))) {
     stop("Use an object name or table$column reference", call. = FALSE)
   }
   parts <- strsplit(x, "$", fixed = TRUE)[[1L]]

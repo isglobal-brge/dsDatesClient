@@ -24,4 +24,8 @@ test_that("the client rejects malformed requests before connecting", {
   expect_error(ds.subsetByDate("x", "d", year = 2020, range = "bad"), "not both")
   expect_identical(dsDatesClient:::.encode_date_format("%d/%m/%Y"), "25642f256d2f2559")
   expect_identical(dsDatesClient:::.encode_date_format(NULL), NULL)
+  invalid <- rawToChar(as.raw(255))
+  Encoding(invalid) <- "UTF-8"
+  expect_silent(message <- tryCatch(ds.asDate(invalid), error = conditionMessage))
+  expect_identical(message, "Use an object name or table$column reference")
 })

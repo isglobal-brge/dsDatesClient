@@ -9,6 +9,8 @@
   addition and no comparator/temporary objects or analyst-side row counts.
 - Validate object references, flags, ranges, selectors and target tables before
   assignment; reject ambiguous cross-table column addition and mixed filters.
+- Reject malformed reference encodings without parser warnings, following an
+  independent privacy review.
 - Document missing-value handling, approximate month/year durations, server
   disclosure settings, installation and the coordinated protocol upgrade.
 - Replace permissive DSLite/raw-aggregate tests with one strict one-site round
