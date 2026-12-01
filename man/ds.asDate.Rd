@@ -2,7 +2,7 @@
 % Please edit documentation in R/ds.asDate.R
 \name{ds.asDate}
 \alias{ds.asDate}
-\title{Converts a server-side R object into a Date class}
+\title{Convert a server vector to Date}
 \usage{
 ds.asDate(
   x.name,
@@ -14,25 +14,41 @@ ds.asDate(
 )
 }
 \arguments{
-\item{x.name}{a character string providing the name of the input object to be coerced to date character.}
+\item{x.name}{Server object name or simple \code{table$column} reference.}
 
-\item{format}{A character string. The default for the format methods is "\%Y-\%m-\%d".
-Check the details section of \link{strptime} for further information.}
+\item{format}{NULL for ISO YYYY-MM-DD dates, or one strptime format string.
+Encoded as UTF-8 text bytes for transport; never serialized R objects.}
 
-\item{origin}{something which can be coerced by \code{as_Date(origin)} to such an object (default: the Unix epoch of "1970-01-01").
-Note that in this instance, the server values of \code{x.name} is assumed to reflect the number of days since \code{origin}.}
+\item{origin}{NULL for 1970-01-01, or an origin in YYYY-MM-DD format for numeric
+days. Character inputs are parsed using \code{format}.}
 
-\item{newobj}{a character string that provides the name for the output object that is stored on the data servers.
-Default \code{"asDate.newobj"}.}
+\item{newobj}{Output object/column name; default \code{asDate.newobj}.}
 
-\item{add_as_column}{A logic value to indicate if the converted values are to be added as a column to the input dataframe.
-This option is ignored if \code{x.name} is not a dataframe. The column name will be \code{newobj}. Defaults to \code{TRUE}.}
+\item{add_as_column}{Whether to add/replace a column in the input data frame;
+default TRUE. Standalone vector inputs produce a standalone result. The
+column name is \code{newobj}; column addition requires the server's permissive
+\code{datashield.privacyControlLevel} and never recycles values.}
 
-\item{datasources}{a list of \code{\link{DSConnection-class}} (default \code{NULL}) objects obtained after login}
+\item{datasources}{Non-empty list of DSI connections. NULL uses
+\code{DSI::datashield.connections_find()}.}
 }
 \value{
-Does not have a return object.
+Invisibly NULL. Results stay on each server.
 }
 \description{
-Converts the input object into a date class. This function is based on the lubridate function \code{as_date}
+Convert a server vector to Date
+}
+\details{
+Plain Date columns, including dsOMOP outputs, need no conversion but
+are accepted. Invalid dates become NA. Formats are limited to 128 UTF-8
+bytes and the server's \code{nfilter.string} (default 80). Standard date/time
+directives and \verb{\%OS} with optional precision 0 to 6 are supported; control
+characters, \verb{\%n}, \verb{\%t}, and other E/O modifiers are rejected by the server.
+Install with dsDates 0.0.6 or later; the previous serialization protocol
+is incompatible.
+}
+\examples{
+\dontrun{
+ds.asDate("visits$date_text", format = "\%d/\%m/\%Y", newobj = "visit_date")
+}
 }

@@ -1,1 +1,2 @@
-#' @param datasources a list of \code{\link{DSConnection-class}} (default \code{NULL}) objects obtained after login
+#' @param datasources Non-empty list of DSI connections. NULL uses
+#'   `DSI::datashield.connections_find()`.

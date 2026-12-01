@@ -2,7 +2,7 @@
 % Please edit documentation in R/ds.dateDiff.R
 \name{ds.dateDiff}
 \alias{ds.dateDiff}
-\title{Computes difference between two date objects}
+\title{Compute absolute differences between server Date vectors}
 \usage{
 ds.dateDiff(
   time1,
@@ -15,47 +15,38 @@ ds.dateDiff(
 )
 }
 \arguments{
-\item{time1}{a character string providing the name of a Date object on the server}
+\item{time1, time2}{Server object names or simple \code{table$column} references to
+Date vectors, including dsOMOP Date columns.}
 
-\item{time2}{a character string providing the name of a Date object on the server}
+\item{unit}{One of \code{days}, \code{months} or \code{years}; default \code{days}.}
 
-\item{unit}{a character string specifying the unit for the difference: "days" (default), "months", or "years"}
+\item{as_integer}{Whether to truncate the result to integers; default FALSE.}
 
-\item{as_integer}{a logical value indicating whether to truncate the result to integer values (remove decimals).
-Default is \code{FALSE} (keeps decimal values).}
+\item{newobj}{Output object/column name; default \code{dateDiff}.}
 
-\item{newobj}{a character string that provides the name for the output object that is stored on the data servers.
-Default \code{"dateDiff"}.}
+\item{add_as_column}{Whether to add/replace a column in the input data frame;
+default TRUE. Standalone vector inputs produce a standalone result. The
+column name is \code{newobj}; column addition requires the server's permissive
+\code{datashield.privacyControlLevel} and never recycles values.}
 
-\item{add_as_column}{A logic value to indicate if the converted values are to be added as a column to the input dataframe.
-This option is ignored if \code{x.name} is not a dataframe. The column name will be \code{newobj}. Defaults to \code{TRUE}.}
-
-\item{datasources}{a list of \code{\link{DSConnection-class}} (default \code{NULL}) objects obtained after login}
+\item{datasources}{Non-empty list of DSI connections. NULL uses
+\code{DSI::datashield.connections_find()}.}
 }
 \value{
-Does not have a return object.
+Invisibly NULL. Results stay on each server.
 }
 \description{
-Computes the time difference between two Date objects. Both input objects have to be created with \link{ds.asDate} or \link{ds.makeDate}.
-The difference can be computed in days (default), months, or years.
+Compute absolute differences between server Date vectors
 }
 \details{
-The time difference is computed as an absolute value. When using months or years, the result is calculated by dividing
-the difference in days by the average number of days per month (30.44) or per year (365.25), respectively.
+Input lengths must match. Months and years divide absolute days by
+30.44 and 365.25 respectively, so they are approximate durations rather than
+calendar intervals. Missing dates stay missing. Automatic column addition
+requires both inputs to be columns of the same table. Standalone vectors
+produce a standalone result.
 }
 \examples{
 \dontrun{
-# Difference in days (default)
-ds.dateDiff(time1 = "birth_date", time2 = "visit_date", unit = "days")
-
-# Difference in months
-ds.dateDiff(time1 = "birth_date", time2 = "visit_date", unit = "months")
-
-# Difference in years
-ds.dateDiff(time1 = "birth_date", time2 = "visit_date", unit = "years")
-
-# Difference in years as integer (truncated)
-ds.dateDiff(time1 = "birth_date", time2 = "visit_date", unit = "years", as_integer = TRUE)
+ds.dateDiff("visits$start_date", "visits$end_date", newobj = "duration_days")
 }
-
 }

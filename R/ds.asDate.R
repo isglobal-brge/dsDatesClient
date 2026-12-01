@@ -1,55 +1,36 @@
-#' @title Converts a server-side R object into a Date class
+#' Convert a server vector to Date
 #'
-#' @description Converts the input object into a date class. This function is based on the lubridate function \code{as_date}
-#'
-#' @param x.name a character string providing the name of the input object to be coerced to date character.
-#' @param newobj a character string that provides the name for the output object that is stored on the data servers.
-#' Default \code{"asDate.newobj"}.
-#' @template datasources
-#' @param format A character string. The default for the format methods is "%Y-%m-%d".
-#' Check the details section of \link{strptime} for further information.
-#' @param origin something which can be coerced by \code{as_Date(origin)} to such an object (default: the Unix epoch of "1970-01-01").
-#' Note that in this instance, the server values of \code{x.name} is assumed to reflect the number of days since \code{origin}.
+#' @param x.name Server object name or simple `table$column` reference.
+#' @param format NULL for ISO YYYY-MM-DD dates, or one strptime format string.
+#'   Encoded as UTF-8 text bytes for transport; never serialized R objects.
+#' @param origin NULL for 1970-01-01, or an origin in YYYY-MM-DD format for numeric
+#'   days. Character inputs are parsed using `format`.
+#' @param newobj Output object/column name; default `asDate.newobj`.
 #' @template add_as_column
-#'
-#' @return Does not have a return object.
+#' @template datasources
+#' @return Invisibly NULL. Results stay on each server.
+#' @details Plain Date columns, including dsOMOP outputs, need no conversion but
+#'   are accepted. Invalid dates become NA. Formats are limited to 128 UTF-8
+#'   bytes and the server's `nfilter.string` (default 80). Standard date/time
+#'   directives and `%OS` with optional precision 0 to 6 are supported; control
+#'   characters, `%n`, `%t`, and other E/O modifiers are rejected by the server.
+#'   Install with dsDates 0.0.6 or later; the previous serialization protocol
+#'   is incompatible.
+#' @examples
+#' \dontrun{
+#' ds.asDate("visits$date_text", format = "%d/%m/%Y", newobj = "visit_date")
+#' }
 #' @export
-
-ds.asDate <- function(x.name, format = NULL, origin = NULL, newobj = NULL, add_as_column = TRUE, datasources = NULL){
-  # TODO pensar que fer amb el format, no es poden passar caracters especials! format = "%Y-%m-%d"
-  if (is.null(datasources)) {
-    datasources <- DSI::datashield.connections_find()
+ds.asDate <- function(x.name, format = NULL, origin = NULL, newobj = NULL,
+                      add_as_column = TRUE, datasources = NULL) {
+  .date_client_ref(x.name)
+  .date_client_flag(add_as_column)
+  if (!is.null(origin)) {
+    if (length(origin) != 1L) stop("origin must be one ISO date", call. = FALSE)
+    .date_client_iso(origin)
   }
-
-  if(!(is.list(datasources) && all(unlist(lapply(datasources, function(d) {methods::is(d,"DSConnection")}))))){
-    stop("The 'datasources' were expected to be a list of DSConnection-class objects", call.=FALSE)
-  }
-
-  if(!is.null(origin) & !inherits(origin, "character")){
-    stop("[origin] must be a character string")
-  }
-
-  dsBaseClient:::isDefined(datasources, x.name)
-
-  if(is.null(newobj)){
-    newobj <- "asDate.newobj"
-  }
-  
-  if(!is.null(format)){
-    format <- .encode_date_format(format)
-  }
-
-  calltext <- call("asDateDS", x.name, format, origin)
-  DSI::datashield.assign(datasources, newobj, calltext)
-
-  if(grepl("[$]", x.name) & add_as_column){
-    DSI::datashield.assign.expr(datasources,
-                                stringr::str_extract_all(x.name, "^\\w+")[[1]],
-                                paste0("cbind(", stringr::str_extract_all(x.name, "^\\w+")[[1]], ", ", newobj, ")"))
-    # ds.cbind(x = c(stringr::str_extract_all(x.name, "^\\w+")[[1]], newobj),
-    #          newobj = stringr::str_extract_all(x.name, "^\\w+")[[1]],
-    #          datasources = datasources)
-    invisible(ds.rm(newobj, datasources = datasources))
-  }
-
+  format <- .encode_date_format(format)
+  if (is.null(newobj)) newobj <- "asDate.newobj"
+  table <- if (add_as_column) .date_client_table(list(x.name)) else NULL
+  .date_client_assign(call("asDateDS", x.name, format, origin), newobj, table, datasources)
 }

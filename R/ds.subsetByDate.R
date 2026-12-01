@@ -1,72 +1,53 @@
-#' @title Subsets data frames in the server side
+#' Subset a server data frame using a Date column
 #'
-#' @description Subsets a dataframe by concrete dates or ranges.
-#'
-#' @details The \code{day}, \code{month} and \code{year} arguments can be combined (e.g. to subset the year 2022 month 1).
-#'
-#' @param day a numeric value to specify a day to subset
-#' @param month a numeric value to specify a month to subset
-#' @param year a numeric value to specify a year to subset
-#' @param range a character vector (of length 2) to provide a start and end date to perform the subset. Use the format \code{"yyyy-mm-dd"}.
-#' @param newobj a character string that provides the name for the output object that is stored on the data servers.
-#' Default \code{"dateSubset"}.
+#' @param x.name Name of a plain server data frame.
+#' @param date_column Name of its Date column, including plain dsOMOP Dates.
+#' @param day,month,year Optional integer vectors of days (1-31), months (1-12)
+#'   and years (1-9999). Supplied components are combined with AND.
+#' @param range Inclusive start/end dates as two YYYY-MM-DD strings. Cannot be
+#'   combined with day/month/year.
+#' @param newobj Output data frame name; default `dateSubset`.
 #' @template datasources
-#' @param x.name a character string providing the name of the dataframe to be subsetted.
-#' @param date_column a character specifying the column of \code{x.name} of type Date to be used for the subset computation.
-#'
-#' @return Does not have a return object.
+#' @return Invisibly NULL. The subset stays on each server.
+#' @details Missing dates are excluded. The server enforces `nfilter.subset`
+#'   (default 3) on the selection and any non-empty complement, and blocks empty
+#'   selections. Subsetting requires permissive `datashield.privacyControlLevel`.
+#'   No counts or row indicators are returned to the analyst.
+#' @examples
+#' \dontrun{
+#' ds.subsetByDate("visits", "start_date", year = 2020, newobj = "visits2020")
+#' ds.subsetByDate("visits", "start_date",
+#'                 range = c("2020-01-01", "2020-12-31"), newobj = "visits2020")
+#' }
 #' @export
-
-ds.subsetByDate <- function(x.name, date_column, day = NULL, month = NULL, year = NULL, range = NULL, newobj = NULL, datasources = NULL){
-
-  if(is.null(datasources)){
-    datasources <- DSI::datashield.connections_find()
-  }
-
-  dsBaseClient:::isDefined(datasources, x.name)
-
-  if(!all(dsBaseClient:::checkClass(datasources = datasources, obj = paste0(x.name, "$", date_column)) == "Date")){
-    stop("Selected [date_column] is not of class `Date`. See function `ds.asDate()`")
-  }
-
-  if(!is.null(range) & any(c(!is.null(day), !is.null(month), !is.null(year)))){
-    warning("A [range] has been supplied alongside a [day/month/year]. Only the [range] will be used to subset the dataframe")
-    day <- month <- year <- NULL
-  } else if (!is.null(range)) {
-    if(length(range) != 2){
-      stop("[range] has to be a string vector of length 2: start/end")
+ds.subsetByDate <- function(x.name, date_column, day = NULL, month = NULL,
+                            year = NULL, range = NULL, newobj = NULL, datasources = NULL) {
+  .date_client_name(x.name)
+  .date_client_name(date_column)
+  selection <- function(x, upper) {
+    if (is.null(x)) return(NULL)
+    if (!is.numeric(x) || is.object(x) || !is.null(dim(x)) || !length(x) ||
+        length(x) > 128L || anyNA(x) ||
+        any(!is.finite(x) | x != floor(x) | x < 1 | x > upper)) {
+      stop("Date selections must be valid integer vectors", call. = FALSE)
     }
-    conversions <- lapply(range, function(x){
-      lubridate::as_date(x, format = "%Y-%m-%d")
-    })
-    if(any(is.na(unlist(conversions)))){
-      stop("[range] has to be formatted as yyyy-mm-dd")
-    }
-  } else if (all(c(is.null(day), is.null(month), is.null(year), is.null(range)))) {
-    stop("Input a [day/month/year] or [range]")
+    paste(as.integer(x), collapse = ",")
   }
-
-  if(is.null(newobj)){
-    newobj <- "dateSubset"
+  day <- selection(day, 31)
+  month <- selection(month, 12)
+  year <- selection(year, 9999)
+  has.components <- any(!vapply(list(day, month, year), is.null, logical(1)))
+  if (!is.null(range)) {
+    if (has.components) stop("Use range or day/month/year, not both", call. = FALSE)
+    if (length(range) != 2L) stop("range must contain two ISO dates", call. = FALSE)
+    dates <- .date_client_iso(range)
+    if (dates[1L] > dates[2L]) stop("range must be in ascending order", call. = FALSE)
+    range <- paste(range, collapse = ",")
+  } else if (!has.components) {
+    stop("Supply day, month, year or range", call. = FALSE)
   }
-
-  times <- ds.dim(x.name, datasources = datasources)
-  lapply(1:(length(times)-1), function(x){
-    ds.rep(x1 = 1,
-           times = times[[x]][1],
-           source.times = "c",
-           source.each = "c",
-           newobj = "subsetByDate_comparator1",
-           datasources = datasources[x])
-  })
-
-  calltext <- call("subsetByDateDS", x.name, date_column, day, month, year, range)
-  DSI::datashield.assign(datasources, "subsetByDate_comparator2", calltext)
-
-  dsBaseClient::ds.dataFrameSubset(df.name = x.name,
-                                   V1.name = "subsetByDate_comparator1",
-                                   V2.name = "subsetByDate_comparator2",
-                                   Boolean.operator = "==",
-                                   newobj = newobj,
-                                   datasources = datasources)
+  if (is.null(newobj)) newobj <- "dateSubset"
+  value <- call("subsetByDateDS", x.name, date_column, day, month, year, range,
+                return.data.frame = TRUE)
+  .date_client_assign(value, newobj, NULL, datasources)
 }

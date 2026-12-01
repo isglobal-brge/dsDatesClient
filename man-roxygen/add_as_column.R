@@ -1,2 +1,4 @@
-#' @param add_as_column A logic value to indicate if the converted values are to be added as a column to the input dataframe.
-#' This option is ignored if \code{x.name} is not a dataframe. The column name will be \code{newobj}. Defaults to \code{TRUE}.
+#' @param add_as_column Whether to add/replace a column in the input data frame;
+#'   default TRUE. Standalone vector inputs produce a standalone result. The
+#'   column name is `newobj`; column addition requires the server's permissive
+#'   `datashield.privacyControlLevel` and never recycles values.

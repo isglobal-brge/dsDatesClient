@@ -1,18 +1,22 @@
 Package: dsDatesClient
-Title: What the Package Does (One Line, Title Case)
-Version: 0.0.1
-Authors@R: 
-    person("First", "Last", , "first.last@example.com", role = c("aut", "cre"),
-           comment = c(ORCID = "YOUR-ORCID-ID"))
-Description: What the package does (one paragraph).
-License: `use_mit_license()`, `use_gpl3_license()` or friends to pick a
-    license
+Title: Client Date Operations for 'DataSHIELD'
+Version: 0.0.2
+Authors@R: c(
+    person("Xavier", "Escribà Montagut", email = "xavier.escriba.montagut@gmail.com",
+           role = c("aut", "cre")),
+    person("David", "Sarrat González", role = "aut"))
+Description: Request server-side date conversion, construction, differences and
+    date-based subsets through DSI connections. Supports plain Date columns
+    from dsOMOP without transferring individual records to the analyst.
+License: MIT + file LICENSE
 Imports:
     DSI,
-    dsBaseClient
+    methods
 Suggests:
-    testthat,
-    DSLite
+    testthat (>= 3.0.0),
+    DSLite,
+    dsDates (>= 0.0.6)
+Config/testthat/edition: 3
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.2
+RoxygenNote: 7.3.3

@@ -2,7 +2,7 @@
 % Please edit documentation in R/ds.subsetByDate.R
 \name{ds.subsetByDate}
 \alias{ds.subsetByDate}
-\title{Subsets data frames in the server side}
+\title{Subset a server data frame using a Date column}
 \usage{
 ds.subsetByDate(
   x.name,
@@ -16,29 +16,37 @@ ds.subsetByDate(
 )
 }
 \arguments{
-\item{x.name}{a character string providing the name of the dataframe to be subsetted.}
+\item{x.name}{Name of a plain server data frame.}
 
-\item{date_column}{a character specifying the column of \code{x.name} of type Date to be used for the subset computation.}
+\item{date_column}{Name of its Date column, including plain dsOMOP Dates.}
 
-\item{day}{a numeric value to specify a day to subset}
+\item{day, month, year}{Optional integer vectors of days (1-31), months (1-12)
+and years (1-9999). Supplied components are combined with AND.}
 
-\item{month}{a numeric value to specify a month to subset}
+\item{range}{Inclusive start/end dates as two YYYY-MM-DD strings. Cannot be
+combined with day/month/year.}
 
-\item{year}{a numeric value to specify a year to subset}
+\item{newobj}{Output data frame name; default \code{dateSubset}.}
 
-\item{range}{a character vector (of length 2) to provide a start and end date to perform the subset. Use the format \code{"yyyy-mm-dd"}.}
-
-\item{newobj}{a character string that provides the name for the output object that is stored on the data servers.
-Default \code{"dateSubset"}.}
-
-\item{datasources}{a list of \code{\link{DSConnection-class}} (default \code{NULL}) objects obtained after login}
+\item{datasources}{Non-empty list of DSI connections. NULL uses
+\code{DSI::datashield.connections_find()}.}
 }
 \value{
-Does not have a return object.
+Invisibly NULL. The subset stays on each server.
 }
 \description{
-Subsets a dataframe by concrete dates or ranges.
+Subset a server data frame using a Date column
 }
 \details{
-The \code{day}, \code{month} and \code{year} arguments can be combined (e.g. to subset the year 2022 month 1).
+Missing dates are excluded. The server enforces \code{nfilter.subset}
+(default 3) on the selection and any non-empty complement, and blocks empty
+selections. Subsetting requires permissive \code{datashield.privacyControlLevel}.
+No counts or row indicators are returned to the analyst.
+}
+\examples{
+\dontrun{
+ds.subsetByDate("visits", "start_date", year = 2020, newobj = "visits2020")
+ds.subsetByDate("visits", "start_date",
+                range = c("2020-01-01", "2020-12-31"), newobj = "visits2020")
+}
 }

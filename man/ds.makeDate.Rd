@@ -2,7 +2,7 @@
 % Please edit documentation in R/ds.makeDate.R
 \name{ds.makeDate}
 \alias{ds.makeDate}
-\title{Create Date or POSIXct from Separate Year/Month/Day Columns}
+\title{Construct server dates from numeric components}
 \usage{
 ds.makeDate(
   year.name,
@@ -19,140 +19,41 @@ ds.makeDate(
 )
 }
 \arguments{
-\item{year.name}{a character string providing the name of the year column/vector to be used (mandatory).}
+\item{year.name}{Server object name or \code{table$column} reference for the year.}
 
-\item{month.name}{a character string providing the name of the month column/vector (optional, defaults to NULL → uses 1).}
+\item{month.name, day.name}{Optional component references; NULL and missing
+values default to 1.}
 
-\item{day.name}{a character string providing the name of the day column/vector (optional, defaults to NULL → uses 1).}
+\item{hour.name, minute.name, second.name}{Optional component references for
+POSIXct output; NULL and missing values default to 0.}
 
-\item{hour.name}{a character string providing the name of the hour column/vector (optional, defaults to NULL → uses 0).}
+\item{format}{Output class: \code{Date} (default) or \code{POSIXct} in UTC.}
 
-\item{minute.name}{a character string providing the name of the minute column/vector (optional, defaults to NULL → uses 0).}
+\item{table.name}{Explicit target data frame for column addition. Otherwise
+all supplied component references must be columns in the same table.}
 
-\item{second.name}{a character string providing the name of the second column/vector (optional, defaults to NULL → uses 0).}
+\item{newobj}{Output object/column name; default \code{makeDate.newobj}.}
 
-\item{format}{a character string specifying the output format: "Date" (default) or "POSIXct".}
+\item{add_as_column}{Whether to add/replace a column; default FALSE.}
 
-\item{table.name}{a character string providing the name of the table to which the result should be added as a column (optional).}
-
-\item{newobj}{a character string that provides the name for the output object that is stored on the data servers.
-Default \code{"makeDate.newobj"}.}
-
-\item{add_as_column}{A logical value to indicate if the converted values are to be added as a column to a dataframe.
-This option requires that either \code{table.name} is provided or all input columns come from the same table.
-The column name will be \code{newobj}. Defaults to \code{FALSE}.}
-
-\item{datasources}{a list of \code{\link{DSConnection-class}} (default \code{NULL}) objects obtained after login}
+\item{datasources}{Non-empty list of DSI connections. NULL uses
+\code{DSI::datashield.connections_find()}.}
 }
 \value{
-Does not have a return object.
+Invisibly NULL. Results stay on each server.
 }
 \description{
-Creates a Date or POSIXct object from separate numeric year, month, and day columns
-on the server-side. This function is particularly useful for OMOP CDM data where birth dates are
-stored as separate \code{year_of_birth}, \code{month_of_birth}, and \code{day_of_birth} columns
-in the person table. The function handles missing values gracefully by using defaults (month/day = 1,
-hour/minute/second = 0) and can optionally add the resulting date as a new column to an existing table.
+Construct server dates from numeric components
 }
 \details{
-\strong{NA Handling:}
-The function handles missing values gracefully:
-\itemize{
-\item If \code{year} is NA, the result is NA (cannot create a date without a year)
-\item If \code{month} or \code{day} are NA but year exists, defaults are used (month=1, day=1)
-\item If \code{hour/minute/second} are NA but date components exist, defaults are used (0)
-}
-
-\strong{Adding as Column:}
-When \code{add_as_column=TRUE}:
-\itemize{
-\item If \code{table.name} is provided, the result is added to that table
-\item Otherwise, if all input columns come from the same table (detected via "$" in column names),
-that table is automatically used
-\item If inputs come from different tables or standalone vectors, \code{table.name} must be explicitly provided
-}
-
-\strong{OMOP CDM Usage:}
-For OMOP CDM person table with birth date columns:
-\code{ds.makeDate(year.name = "person$year_of_birth", month.name = "person$month_of_birth", 
-day.name = "person$day_of_birth", format = "Date", newobj = "birth_date", add_as_column = TRUE)}
+Supplied component vectors must have equal lengths. Missing years
+and invalid dates/times produce NA. Fractional seconds are allowed. Date
+output does not accept time components. Useful for OMOP year_of_birth,
+month_of_birth and day_of_birth columns.
 }
 \examples{
 \dontrun{
-# ============================================
-# OMOP CDM Example: Create birth date from person table
-# ============================================
-# In OMOP CDM, birth dates are stored as separate columns:
-# - person$year_of_birth (numeric)
-# - person$month_of_birth (numeric, can be NA)
-# - person$day_of_birth (numeric, can be NA)
-
-# Create birth_date column and add it to the person table
-ds.makeDate(
-  year.name = "person$year_of_birth",
-  month.name = "person$month_of_birth",
-  day.name = "person$day_of_birth",
-  format = "Date",
-  newobj = "birth_date",
-  add_as_column = TRUE
-)
-# Result: person table now has a new column "birth_date" with Date values
-# Missing month/day values default to 1 (January 1st)
-# Missing year values result in NA dates
-
-# ============================================
-# Alternative: Create as standalone vector (not added to table)
-# ============================================
-ds.makeDate(
-  year.name = "person$year_of_birth",
-  month.name = "person$month_of_birth",
-  day.name = "person$day_of_birth",
-  format = "Date",
-  newobj = "birth_date_vector",
-  add_as_column = FALSE  # Default
-)
-# Result: Creates a standalone vector "birth_date_vector" on the server
-
-# ============================================
-# Year only (month/day default to 1)
-# ============================================
-ds.makeDate(
-  year.name = "person$year_of_birth",
-  format = "Date",
-  newobj = "birth_date_year_only"
-)
-# Result: Dates will be YYYY-01-01 (January 1st of each year)
-
-# ============================================
-# POSIXct format with time components
-# ============================================
-# For datetime columns (e.g., visit_start_datetime)
-ds.makeDate(
-  year.name = "visit$year",
-  month.name = "visit$month",
-  day.name = "visit$day",
-  hour.name = "visit$hour",
-  minute.name = "visit$minute",
-  format = "POSIXct",
-  newobj = "visit_datetime",
-  add_as_column = TRUE
-)
-# Result: Creates POSIXct datetime with specified time components
-# Missing time components default to 0
-
-# ============================================
-# Using explicit table.name parameter
-# ============================================
-# When inputs come from different sources or you want to specify the target table
-ds.makeDate(
-  year.name = "year_vec",  # Standalone vector
-  month.name = "person$month_of_birth",  # From table
-  day.name = "person$day_of_birth",  # From table
-  format = "Date",
-  newobj = "birth_date",
-  table.name = "person",  # Explicitly specify target table
-  add_as_column = TRUE
-)
+ds.makeDate("person$year_of_birth", "person$month_of_birth",
+            "person$day_of_birth", newobj = "birth_date", add_as_column = TRUE)
 }
-
 }
