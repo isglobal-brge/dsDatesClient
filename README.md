@@ -1,89 +1,84 @@
-# dsDatesClient 0.0.2
+# dsDatesClient
 
-Date operations on DataSHIELD servers, using DSI. Supports plain `Date` columns
-from dsOMOP without a dsDates-specific class or attribute.
+`dsDatesClient` requests date conversion, construction, absolute differences and
+date-based subsets on [DataSHIELD](https://www.datashield.org/) servers through
+DSI. Its companion [dsDates](https://github.com/isglobal-brge/dsDates) executes
+the operations and keeps all resulting vectors and data frames on the server.
+Plain `Date` columns, including dsOMOP outputs, work directly.
 
-## Install
+## Installation and matching versions
+
+| Role | Install | Compatible release |
+| --- | --- | --- |
+| Analyst | dsDatesClient on your computer | **0.0.2** |
+| DataSHIELD administrator | dsDates in the server's R environment | **0.0.6** |
+
+The release numbers differ; use this compatible pair and upgrade both together.
+The previous serialized-format protocol is incompatible.
 
 ```r
-install.packages("DSI")
-install.packages("/path/to/dsDatesClient", repos = NULL, type = "source")
+install.packages("remotes")
+remotes::install_github("isglobal-brge/dsDatesClient", ref = "0.0.2")
 ```
 
-The only runtime dependencies are DSI and R's standard methods package. Neither
-sf, wkb, lubridate nor dsBaseClient is required. Install dsDates 0.0.6 or later
-on the servers and refresh its assign-method registrations before using this
-client. The old serialized-format protocol is incompatible. The server needs
-only base R; dsBase is not required for these operations.
+DSI and R's standard methods package are the runtime dependencies. Use the DSI
+driver and login procedure for your server; for Opal install `DSOpal` and follow
+the [DataSHIELD connection guide](https://opaldoc.obiba.org/en/latest/r-user-guide/datashield.html).
 
-## Use existing dsOMOP dates
+Administrators install **dsDates 0.0.6** through Opal's DataSHIELD package UI or
+`opalr::dsadmin.install_github_package()`, then publish its five **assign-only**
+methods. Remove the old dsDates `cbind` registration and retain the shared
+privacy options. See the [server installation and privacy instructions](https://github.com/isglobal-brge/dsDates#datashield-administrators)
+for Opal/Rock clusters and Armadillo profiles. Installing the client alone does
+not update the servers.
+
+## Analyst quick start
 
 Assume `conns` contains logged-in DSI connections and `visits` is a server data
-frame with plain `start_date` and `end_date` columns:
+frame with plain `start_date` and `end_date` Date columns.
 
 ```r
 library(dsDatesClient)
 
-# Add duration_days to visits. Missing dates give missing durations.
+# Add an absolute duration in days to visits on each server.
 ds.dateDiff("visits$start_date", "visits$end_date",
             newobj = "duration_days", datasources = conns)
 
-# Or keep a standalone server vector. Months/years are approximate durations.
-ds.dateDiff("visits$start_date", "visits$end_date", unit = "years",
-            as_integer = TRUE, newobj = "duration_years",
-            add_as_column = FALSE, datasources = conns)
-
-# Each operation creates a server data frame, subject to disclosure thresholds.
-ds.subsetByDate("visits", "start_date", year = 2020, month = c(1, 2),
-                newobj = "early2020", datasources = conns)
+# Create a server subset; disclosure thresholds apply.
 ds.subsetByDate("visits", "start_date",
                 range = c("2020-01-01", "2020-12-31"),
                 newobj = "visits2020", datasources = conns)
-
-# Parse text only when needed. Formats travel as text bytes, not R objects.
-ds.asDate("visits$date_text", format = "%d/%m/%Y",
-          newobj = "parsed_date", datasources = conns)
-
-# Construct a birth date from OMOP numeric components.
-ds.makeDate("person$year_of_birth", "person$month_of_birth",
-            "person$day_of_birth", newobj = "birth_date",
-            add_as_column = TRUE, datasources = conns)
 ```
 
-The functions return invisibly NULL; the data stays on each server. Use your
-approved DataSHIELD aggregate tools to analyse results. DSI reports server
-failures through its usual errors; use `DSI::datashield.errors()` for details.
-A multi-site assignment can succeed at some sites and fail at others; inspect
-those errors before proceeding.
+Use `ds.asDate()` for text conversion and `ds.makeDate()` for numeric date
+components. All four functions return invisibly `NULL`; results remain on the
+servers. See [date operations and compatibility](inst/doc/date-operations.md)
+for examples, missing values and column replacement. The
+[OMOP dates tutorial](https://isglobal-brge.github.io/dsOMOPClient/articles/book-09-dates.html)
+explains the date representations available from dsOMOP; it is not a prerequisite
+for using dsDatesClient with other DataSHIELD data frames.
 
-References must be simple ASCII object names starting with a letter, or
-`table$column`. Dots and underscores are allowed after the first character.
-Column addition replaces an existing column of the requested name and uses a
-single assignment without temporary objects. Date differences only infer a
-target table when both columns come from the same table. `ds.makeDate()` accepts
-an explicit `table.name` for other arrangements. Input lengths must match.
+## Privacy and compatibility
 
-Invalid dates become NA; missing month/day default to 1 and missing time fields
-to 0; missing years stay missing. Use `format = "POSIXct"` in `ds.makeDate()` for
-UTC timestamps. `ds.dateDiff()` and `ds.subsetByDate()` require plain Dates.
-Coarse dsOMOP month/year labels are not Dates; choose their plain-Date siblings.
+Subsetting and column addition require the server's permissive privacy mode.
+The server applies `nfilter.subset` to selections and non-empty complements,
+blocks empty subsets and bounds format text by `nfilter.string` and 128 UTF-8
+bytes. Use separately approved aggregate methods to analyse the assigned
+objects; they need their own disclosure filters.
 
-Subsetting excludes missing dates. Ranges are inclusive and cannot be combined
-with day/month/year selectors. The server checks `nfilter.subset` on both the
-selection and its non-empty complement (default 3); empty selections are
-blocked. Subsetting and column addition require the server's permissive privacy
-mode. The server bounds format text by `nfilter.string` (default 80) as well as
-128 UTF-8 bytes. Standard date/time directives and `%OS` precision are supported;
-control directives and other E/O modifiers are rejected.
+References must be simple object names or `table$column`, and input lengths
+must match. Invalid or missing dates produce `NA`; months and years are
+approximate durations of 30.44 and 365.25 days. Use plain Dates rather than
+coarse dsOMOP month/year labels. A multi-site assignment can succeed at some
+sites and fail at others: inspect `DSI::datashield.errors()` before proceeding.
 
-## Micro-tests
+- [Detailed usage and privacy notes](inst/doc/date-operations.md)
+- [Server configuration](https://github.com/isglobal-brge/dsDates)
+- [NEWS](NEWS.md) and [GitHub releases](https://github.com/isglobal-brge/dsDatesClient/releases)
 
-Install dsDates, DSLite and testthat as test dependencies, then run:
+## Licence, citation and support
 
-```r
-testthat::test_local("dsDatesClient")
-```
-
-There is one tiny, one-site round trip through all four client functions with
-DSLite's strict parser. It registers only dsDates assign methods and never adds
-a raw-data aggregate method. Assertions inspect the local test server directly.
+Licensed under [MIT](LICENSE.md). Use `citation("dsDatesClient")` for the
+installed version and cite `dsDates` for the server package. Report problems or
+feature requests in [GitHub issues](https://github.com/isglobal-brge/dsDatesClient/issues),
+with versions and a synthetic example without credentials or patient records.

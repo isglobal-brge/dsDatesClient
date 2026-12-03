@@ -9,6 +9,8 @@ Description: Request server-side date conversion, construction, differences and
     date-based subsets through DSI connections. Supports plain Date columns
     from dsOMOP without transferring individual records to the analyst.
 License: MIT + file LICENSE
+URL: https://github.com/isglobal-brge/dsDatesClient
+BugReports: https://github.com/isglobal-brge/dsDatesClient/issues
 Imports:
     DSI,
     methods
