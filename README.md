@@ -82,3 +82,11 @@ Licensed under [MIT](LICENSE.md). Use `citation("dsDatesClient")` for the
 installed version and cite `dsDates` for the server package. Report problems or
 feature requests in [GitHub issues](https://github.com/isglobal-brge/dsDatesClient/issues),
 with versions and a synthetic example without credentials or patient records.
+
+## Authors
+
+Xavier Escribà-Montagut, David Sarrat González and Juan R González (Bioinformatics Research Group in Epidemiology, ISGlobal).
+
+## Acknowledgements
+
+We acknowledge the support of the Wellcome Trust pilot and of the project “Piloting Federated Learning to Re-design Health Data Systems in Africa”.
